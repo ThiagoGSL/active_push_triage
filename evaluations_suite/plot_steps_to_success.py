@@ -2,6 +2,7 @@ import os
 import json
 import numpy as np
 import matplotlib.pyplot as plt
+plt.style.use('seaborn-v0_8-whitegrid')
 from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.vec_env import VecFrameStack
 
@@ -81,7 +82,7 @@ if __name__ == "__main__":
 
     print("Plotting Boxplot...")
     fig, ax = plt.subplots(figsize=(10, 6))
-    fig.suptitle('Agilidade de Resolução: Passos até o Sucesso', fontsize=16)
+    fig.suptitle('Passos até o Sucesso', fontsize=16)
 
     data = [sac_steps[sac_steps < 100], ppo_steps[ppo_steps < 100]]
     if len(data[0]) == 0: data[0] = [100]
@@ -89,12 +90,11 @@ if __name__ == "__main__":
 
     box = ax.boxplot(data, patch_artist=True, labels=[f'SAC\n(Sucesso: {sac_success_rate:.0f}%)', f'PPO\n(Sucesso: {ppo_success_rate:.0f}%)'])
 
-    colors = ['#ff9999', '#9999ff']
+    colors = ['#4ECDC4', '#FF6B6B']
     for patch, color in zip(box['boxes'], colors):
         patch.set_facecolor(color)
 
     ax.set_ylabel('Quantidade de Passos (Steps)', fontsize=12)
-    ax.set_title('Apenas episódios com sucesso (menor é mais rápido)', fontsize=14)
     ax.grid(True, axis='y', linestyle='--', alpha=0.7)
 
     fig.tight_layout()

@@ -32,8 +32,6 @@
             <site name="object_site" pos="0 0 0" size="0.001" rgba="1 0 0 0.5" type="sphere" />
         </body>
 
-        <!-- Área de spawn: visual apenas, sem colisão. Centro do range [0.25,0.50] x [-0.20,0.20] -->
-        <!-- Z=0.062 = _HEIGHT_TABLE(0.02) + obj_half_height(0.04) + 2mm offset -->
         <body name="spawn_area" pos="0.375 0.0 0.062">
             <geom name="spawn_area_geom" type="box" size="0.125 0.20 0.001" contype="0" conaffinity="0" rgba="0.2 0.5 0.8 0.35"/>
         </body>

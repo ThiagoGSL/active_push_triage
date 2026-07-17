@@ -203,9 +203,9 @@ class MuJoCoUR3PushController():
                  min_ee_xy_pos: np.ndarray = np.array([0.1, -0.25]),
                  max_ee_xy_pos: np.ndarray = np.array([0.65, 0.25]),
                  use_sim_config: bool = True,
-                 safety_dq_scale: float = 1.0):
+                 safety_dq_scale: float = 1.0,
+                 use_null_space_control: bool = True):
         self.robot_name = robot_name
-        # EE site and initial zPos
         self.ee_site_name = ee_site_name
         self.initial_ee_zpos = initial_ee_zpos
 
@@ -229,6 +229,9 @@ class MuJoCoUR3PushController():
 
         # safety velocity scale 
         self.safety_dq_scale = safety_dq_scale
+        
+        # null-space control toggle
+        self.use_null_space_control = use_null_space_control
 
     def load_model_data(self, model):
         # remember robot joint names, ids, qposadr and dofadr
@@ -296,16 +299,17 @@ class MuJoCoUR3PushController():
         dq_d = dq_d * 10.0
 
         # Null-space posture control to prevent drift
-        q_current = data.qpos[self.panda_joint_qposadr]
-        q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0]) # UR3 Ready Pose
-        dq_null = 2.0 * (q_nominal - q_current) # Secondary task velocity (Kp_null = 2.0)
-        
-        # Project secondary task into the null space of the Jacobian: I - pinv(J) * J
-        I = np.eye(6)
-        null_space_projector = I - jac_conepos_pinv @ jac_conepos
-        dq_d_null = null_space_projector @ dq_null
-        
-        dq_d = dq_d + dq_d_null
+        if self.use_null_space_control:
+            q_current = data.qpos[self.panda_joint_qposadr]
+            q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0]) # UR3 Ready Pose
+            dq_null = 2.0 * (q_nominal - q_current) # Secondary task velocity (Kp_null = 2.0)
+            
+            # Project secondary task into the null space of the Jacobian: I - pinv(J) * J
+            I = np.eye(6)
+            null_space_projector = I - jac_conepos_pinv @ jac_conepos
+            dq_d_null = null_space_projector @ dq_null
+            
+            dq_d = dq_d + dq_d_null
 
         # set desired joint velocities and ensure joint position and velocity limits
         data.ctrl[self.panda_actuator_ids] = self.ensure_joint_pos_velo_limits(data, dq_d)
@@ -352,7 +356,8 @@ class MuJoCoUR3PushControllerBatched:
                  min_ee_xy_pos: np.ndarray = np.array([0.1, -0.25]),
                  max_ee_xy_pos: np.ndarray = np.array([0.65, 0.25]),
                  use_sim_config: bool = True,
-                 safety_dq_scale: float = 1.0):
+                 safety_dq_scale: float = 1.0,
+                 use_null_space_control: bool = True):
 
         self.robot_name = robot_name
         self.ee_site_name = ee_site_name
@@ -361,6 +366,7 @@ class MuJoCoUR3PushControllerBatched:
         self.max_ee_xy_pos = max_ee_xy_pos
         self.use_sim_config = use_sim_config
         self.safety_dq_scale = safety_dq_scale
+        self.use_null_space_control = use_null_space_control
 
         # Limites de velocidade e posição de junta (UR3, 6 GDL)
         self.dq_max = np.array([3.14, 3.14, 3.14, 3.14, 3.14, 3.14])
@@ -485,14 +491,15 @@ class MuJoCoUR3PushControllerBatched:
             dq_d = 10.0 * np.einsum('mij,mj->mi', jac_pinv, task_error)  # [M, 6]
 
             # --- Null-space posture control ---
-            q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0], dtype=np.float64)
-            q_current = qpos_batch[idx][:, self.panda_joint_qposadr] # [M, 6]
-            dq_null = 2.0 * (q_nominal[None, :] - q_current) # [M, 6]
-            I = np.eye(6)
-            projector = I - np.einsum('mik,mkj->mij', jac_pinv, jac_conepos) # [M, 6, 6]
-            dq_d_null = np.einsum('mij,mj->mi', projector, dq_null)
-            
-            dq_d = dq_d + dq_d_null
+            if self.use_null_space_control:
+                q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0], dtype=np.float64)
+                q_current = qpos_batch[idx][:, self.panda_joint_qposadr] # [M, 6]
+                dq_null = 2.0 * (q_nominal[None, :] - q_current) # [M, 6]
+                I = np.eye(6)
+                projector = I - np.einsum('mik,mkj->mij', jac_pinv, jac_conepos) # [M, 6, 6]
+                dq_d_null = np.einsum('mij,mj->mi', projector, dq_null)
+                
+                dq_d = dq_d + dq_d_null
         except np.linalg.LinAlgError:
             # SVD nao convergiu (fallback: sem controle)
             return ctrl_batch
@@ -634,13 +641,14 @@ class MuJoCoUR3PushControllerBatched:
             dq_d = dq_d * 10.0  # Kp
 
             # --- Null-space posture control ---
-            q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0], dtype=np.float64)
-            q_current = qpos_batch[i][self.panda_joint_qposadr]
-            dq_null = 2.0 * (q_nominal - q_current)
-            I = np.eye(6)
-            null_space_projector = I - jac_pinv @ jac_conepos
-            dq_d_null = null_space_projector @ dq_null
-            dq_d = dq_d + dq_d_null
+            if self.use_null_space_control:
+                q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0], dtype=np.float64)
+                q_current = qpos_batch[i][self.panda_joint_qposadr]
+                dq_null = 2.0 * (q_nominal - q_current)
+                I = np.eye(6)
+                null_space_projector = I - jac_pinv @ jac_conepos
+                dq_d_null = null_space_projector @ dq_null
+                dq_d = dq_d + dq_d_null
 
             # --- Clipping de limites de velocidade e posição ---
             q_i = qpos_batch[i][self.panda_joint_qposadr]

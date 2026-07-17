@@ -3,8 +3,8 @@ from tensorboard.backend.event_processing.event_accumulator import EventAccumula
 import numpy as np
 import os
 
-ppo_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl\MujocoUR3PushSimpleEnv_warp_1024_envs_cylinder_vecnorm_20260612_015744\logs"
-sac_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl\MujocoUR3PushEnv_cylinder_sac_v5_final_20260619_091116\logs"
+ppo_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl\MujocoUR3PushEnv_ppo_ablation_no_nullspace_30M_STACKED_20260626_233502\logs"
+sac_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl\MujocoUR3PushEnv_sac_ablation_no_nullspace_10M_Warp_GPU_20260627_042359\logs"
 
 def get_data(path, tag):
     ea = EventAccumulator(path)
@@ -114,7 +114,7 @@ plt.gca().xaxis.set_major_formatter(FuncFormatter(millions_formatter))
 
 plt.tight_layout()
 
-save_dir = r'c:\Projetos\TCC\TG1_Thiago_200043919__UnB_\unbtex-example\figuras'
+save_dir = r'C:\Users\thiag\.gemini\antigravity-ide\brain\dd42296f-a6c8-4cdd-a613-27df0010d2c9'
 os.makedirs(save_dir, exist_ok=True)
 plt.savefig(os.path.join(save_dir, 'curvas_aprendizado.pdf'), format='pdf', bbox_inches='tight')
 plt.savefig(os.path.join(save_dir, 'curvas_aprendizado.png'), format='png', dpi=300, bbox_inches='tight')

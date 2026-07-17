@@ -2,6 +2,7 @@ import os
 import json
 import numpy as np
 import matplotlib.pyplot as plt
+plt.style.use('seaborn-v0_8-whitegrid')
 import matplotlib.colors as mcolors
 from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.vec_env import VecFrameStack
@@ -83,24 +84,38 @@ def extract_heatmap(model, eval_env, warp_wenv, x_range, y_range):
 
 if __name__ == "__main__":
     base_data_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl"
+    data_cache_dir = r"c:\Projetos\TCC\active_push_triage\evaluations_suite\data"
+    os.makedirs(data_cache_dir, exist_ok=True)
+    cache_file = os.path.join(data_cache_dir, "success_heatmap.npz")
     
-    # Define grid 10x10
-    x_range = np.linspace(0.20, 0.50, 10)
-    y_range = np.linspace(-0.25, 0.25, 10)
+    if os.path.exists(cache_file):
+        print(f"Lendo dados em cache de {cache_file}...")
+        data = np.load(cache_file)
+        x_range = data['x_range']
+        y_range = data['y_range']
+        sac_heatmap = data['sac_heatmap']
+        ppo_heatmap = data['ppo_heatmap']
+    else:
+        # Define grid 10x10
+        x_range = np.linspace(0.20, 0.50, 10)
+        y_range = np.linspace(-0.25, 0.25, 10)
 
-    print("Evaluating SAC Heatmap...")
-    sac_path = os.path.join(base_data_path, "MujocoUR3PushEnv_sac_teste_fps_mesa_20260626_015332")
-    sac_model, sac_env, sac_wenv = load_policy(sac_path, "sac")
-    sac_heatmap = extract_heatmap(sac_model, sac_env, sac_wenv, x_range, y_range)
+        print("Evaluating SAC Heatmap...")
+        sac_path = os.path.join(base_data_path, "MujocoUR3PushEnv_sac_teste_fps_mesa_20260626_015332")
+        sac_model, sac_env, sac_wenv = load_policy(sac_path, "sac")
+        sac_heatmap = extract_heatmap(sac_model, sac_env, sac_wenv, x_range, y_range)
 
-    print("Evaluating PPO Heatmap...")
-    ppo_path = os.path.join(base_data_path, "MujocoUR3PushEnv_ppo_teste_fps_mesa_20260625_223152")
-    ppo_model, ppo_env, ppo_wenv = load_policy(ppo_path, "ppo")
-    ppo_heatmap = extract_heatmap(ppo_model, ppo_env, ppo_wenv, x_range, y_range)
+        print("Evaluating PPO Heatmap...")
+        ppo_path = os.path.join(base_data_path, "MujocoUR3PushEnv_ppo_teste_fps_mesa_20260625_223152")
+        ppo_model, ppo_env, ppo_wenv = load_policy(ppo_path, "ppo")
+        ppo_heatmap = extract_heatmap(ppo_model, ppo_env, ppo_wenv, x_range, y_range)
+        
+        np.savez(cache_file, x_range=x_range, y_range=y_range, sac_heatmap=sac_heatmap, ppo_heatmap=ppo_heatmap)
+        print(f"Cache salvo em {cache_file}!")
 
     print("Plotting Heatmap...")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
-    fig.suptitle('Mapa Espacial de Sucesso: Alvo Fixo (X=0.45, Y=0.0)', fontsize=16)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 6))
+    fig.suptitle('Mapa Espacial de Sucesso', fontsize=16)
 
     cmap = mcolors.ListedColormap(['red', 'green'])
     
@@ -109,7 +124,7 @@ if __name__ == "__main__":
     
     im1 = ax1.imshow(sac_heatmap, cmap=cmap, origin='lower', extent=extent, alpha=0.6)
     ax1.scatter(0.45, 0.0, color='gold', marker='*', s=200, edgecolors='black', label='Alvo')
-    ax1.set_title('SAC: Zonas de Sucesso')
+    ax1.set_title('SAC')
     ax1.set_xlabel('Posição X Inicial (m)')
     ax1.set_ylabel('Posição Y Inicial (m)')
     ax1.legend()
@@ -117,7 +132,7 @@ if __name__ == "__main__":
 
     im2 = ax2.imshow(ppo_heatmap, cmap=cmap, origin='lower', extent=extent, alpha=0.6)
     ax2.scatter(0.45, 0.0, color='gold', marker='*', s=200, edgecolors='black', label='Alvo')
-    ax2.set_title('PPO: Zonas de Sucesso')
+    ax2.set_title('PPO')
     ax2.set_xlabel('Posição X Inicial (m)')
     ax2.set_ylabel('Posição Y Inicial (m)')
     ax2.legend()

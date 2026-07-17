@@ -52,7 +52,8 @@ def main():
         early_termination_on_success=0, # FORÇADO: Não terminar para podermos gravar o robô parado
         randomize_initial_joints=bool(train_config.get("randomizeInitialJoints", 0)),
         manipulability_reward_scale=train_config.get("manipulabilityRewardScale", 0.01),
-        manipulability_metric=train_config.get("manipulabilityMetric", "yoshikawa")
+        manipulability_metric=train_config.get("manipulabilityMetric", "yoshikawa"),
+        threshold_pos=train_config.get("thresholdPos", 0.05)
     )
     
     warp_wenv = eval_env

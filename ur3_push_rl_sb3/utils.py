@@ -41,6 +41,7 @@ def parse_args():
     gym_env_group.add_argument("--successBonus", type=float, default=0.0, help="reward shaping: one-time bonus added to reward when the object reaches the target (0=disabled)")
     gym_env_group.add_argument("--earlyTerminationOnSuccess", type=int, choices=[0, 1], default=0, help="whether to terminate the episode immediately upon success")
     gym_env_group.add_argument("--randomizeInitialJoints", type=int, choices=[0, 1], default=0, help="whether to add small random noise to the initial robot joint configuration (domain randomization)")
+    gym_env_group.add_argument("--useNullSpaceControl", type=int, choices=[0, 1], default=1, help="whether to apply null-space posture control in IK to keep robot in ready pose (1=True, 0=False)")
     gym_env_group.add_argument("--considerObjectOrientation", type=int, choices=[0, 1], default=0, help="consider object orientation in reward function?")
     gym_env_group.add_argument("--actionScalingFactor", type=float, default=0.05, help="x,y actions are multiplied by this factor (not used in case of action scaling env)")
     gym_env_group.add_argument("--numSimSteps", type=int, default=120, help="number of simulation steps that are executed if gym.step() is called (-1: RL agent learns number of sim steps)")

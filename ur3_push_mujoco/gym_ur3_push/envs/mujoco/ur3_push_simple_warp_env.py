@@ -54,7 +54,6 @@ _HEIGHT_TABLE = 0.02
 # Spawn range absoluto no workspace (X e Y na mesa)
 _RANGE_X_POS = np.array([0.25, 0.50])
 _RANGE_Y_POS = np.array([-0.20, 0.20])
-_THRESHOLD_POS = 0.05
 
 
 class MuJoCoUR3PushSimpleWarpEnv:
@@ -85,7 +84,9 @@ class MuJoCoUR3PushSimpleWarpEnv:
                  action_rate_penalty_scale: float = 0.0,
                  success_bonus: float = 0.0,
                  early_termination_on_success: bool = False,
-                 randomize_initial_joints: bool = False):
+                 randomize_initial_joints: bool = False,
+                 use_null_space_control: bool = True,
+                 threshold_pos: float = 0.05):
 
         self.nworld = nworld
         self.n_substeps = n_substeps
@@ -107,11 +108,12 @@ class MuJoCoUR3PushSimpleWarpEnv:
         self.success_bonus = success_bonus
         self.early_termination_on_success = early_termination_on_success
         self.randomize_initial_joints = randomize_initial_joints
+        self.threshold_pos = threshold_pos
         
         # Action history for the batch
         self.previous_action = np.zeros((nworld, 2), dtype=np.float32)
 
-        # --- Carrega modelo CPU (UMA VEZ) ---
+        # Load CPU model (ONCE)
         xml = mujoco_utils.generate_model_xml_string(
             robot_gravity_compensation=1, use_sim_config=True,
             obj_type="cylinder",
@@ -129,10 +131,6 @@ class MuJoCoUR3PushSimpleWarpEnv:
         self._obj_joint_qadr = self._mjm.joint("object_joint").qposadr[0]
         self._obj_site_id    = self._mjm.site("object_site").id
         self._ee_site_id     = self._mjm.site("pinch_site").id
-        # O target e um body FIXO no modelo MuJoCo (sem freejoint).
-        # Sua posicao nao pode ser alterada via qpos na GPU.
-        # A posicao por mundo e armazenada em _target_xypos (numpy) e usada
-        # somente para calcular obs e reward — sem escrita na GPU.
         self._target_body_id = self._mjm.body("target").id
 
         # --- Posição inicial do robô (qpos base) ---
@@ -156,6 +154,8 @@ class MuJoCoUR3PushSimpleWarpEnv:
             min_ee_xy_pos=_MIN_EE_XY,
             max_ee_xy_pos=_MAX_EE_XY,
             use_sim_config=True,
+            safety_dq_scale=1.0,
+            use_null_space_control=use_null_space_control
         )
 
         # --- CUDA graph para substep loop ---
@@ -229,7 +229,8 @@ class MuJoCoUR3PushSimpleWarpEnv:
             self.previous_action[i] = 0.0
 
             # Amostra pose do objeto
-            obj_xy = self._sample_xy_away_from(self.initial_ee_xypos, min_dist=0.1)
+            min_dist_obj = 0.15 if self.randomize_initial_joints else 0.10
+            obj_xy = self._sample_xy_away_from(self.initial_ee_xypos, min_dist=min_dist_obj)
             obj_z  = _HEIGHT_TABLE + 0.04 + 0.001  # altura padrao (cilindro: raio=5.5cm, meia-altura=4cm)
             obj_zangle = self.rng.uniform(-np.pi, np.pi)
             obj_quat = self._zangle_to_quat(obj_zangle)
@@ -353,7 +354,7 @@ class MuJoCoUR3PushSimpleWarpEnv:
         )
         terminateds = self._compute_terminated(obs["achieved_goal"], obs["desired_goal"])
         truncateds = np.zeros(self.nworld, dtype=bool)
-        infos = [{"is_success": bool(dist < _THRESHOLD_POS)} for dist in np.linalg.norm(obs["desired_goal"] - obs["achieved_goal"], axis=1)]
+        infos = [{"is_success": bool(dist < self.threshold_pos)} for dist in np.linalg.norm(obs["desired_goal"] - obs["achieved_goal"], axis=1)]
 
         return obs, rewards, terminateds, truncateds, infos
 
@@ -428,7 +429,7 @@ class MuJoCoUR3PushSimpleWarpEnv:
         dist_obj_tgt = np.linalg.norm(desired_goal - achieved_goal, axis=1)  # [N]
 
         if self.sparse_reward:
-            rewards = -(dist_obj_tgt >= _THRESHOLD_POS).astype(np.float32)
+            rewards = -(dist_obj_tgt >= self.threshold_pos).astype(np.float32)
         else:
             rewards = -dist_obj_tgt.astype(np.float32)
 
@@ -485,7 +486,7 @@ class MuJoCoUR3PushSimpleWarpEnv:
             rewards += action_rate_penalty
 
         if self.success_bonus > 0:
-            success = dist_obj_tgt < _THRESHOLD_POS
+            success = dist_obj_tgt < self.threshold_pos
             rewards += self.success_bonus * success.astype(np.float32)
 
         # Shield against any remaining NaNs to prevent PPO corruption
@@ -505,7 +506,7 @@ class MuJoCoUR3PushSimpleWarpEnv:
         """
         if getattr(self, 'early_termination_on_success', False):
             dist = np.linalg.norm(desired_goal - achieved_goal, axis=1)
-            return dist < _THRESHOLD_POS
+            return dist < self.threshold_pos
         return np.zeros(self.nworld, dtype=bool)
 
     # -----------------------------------------------------------------------

@@ -43,8 +43,9 @@ class MuJoCoUR3PushBaseEnv(BasePushEnv):
                        log_level=logging.WARNING,
                        n_substeps=40,
                        camera_options=dict(),
-                       use_sim_config=True,
-                       safety_dq_scale=1.0):
+                       use_sim_config: bool = True,
+                       safety_dq_scale: float = 1.0,
+                       use_null_space_control: bool = True):
     
         # load model
         model_xml_str  = mujoco_utils.generate_model_xml_string(robot_gravity_compensation=1,
@@ -109,9 +110,6 @@ class MuJoCoUR3PushBaseEnv(BasePushEnv):
         # extract information for sampling goals.
         initial_ee_pos = mujoco_utils.get_site_xpos(self.model, self.data, self.ee_site_name).copy()
         self.initial_ee_xypos = initial_ee_pos[:2]
-        # Força o Z inicial (altura de push) para 0.045m (mesa=0.02 + metade do obj~0.025)
-        # Se não travar isso, a cinemática inicial coloca o robô alto demais, 
-        # e ele passa por cima do objeto prensando ele contra a mesa
         self.initial_ee_zpos = 0.045
         self.height_table = 0.02 # Z of table TOP surface in world frame (must match mujoco_utils.py table_surface_z)
 
@@ -132,7 +130,8 @@ class MuJoCoUR3PushBaseEnv(BasePushEnv):
                                                                 min_ee_xy_pos=min_ee_xy_pos,
                                                                 max_ee_xy_pos=max_ee_xy_pos,
                                                                 use_sim_config = use_sim_config,
-                                                                safety_dq_scale = safety_dq_scale)
+                                                                safety_dq_scale = safety_dq_scale,
+                                                                use_null_space_control = use_null_space_control)
 
     def reset(self, seed=None, options={}):
         # options: see object_reset_options dictionary in BasePushEnv

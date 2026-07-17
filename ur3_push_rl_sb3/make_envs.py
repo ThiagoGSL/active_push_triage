@@ -18,7 +18,9 @@ def make_warp_env(num_train: int,
                   action_rate_penalty_scale: float = 0.0,
                   success_bonus: float = 0.0,
                   early_termination_on_success: bool = False,
-                  randomize_initial_joints: bool = False):
+                  randomize_initial_joints: bool = False,
+                  use_null_space_control: bool = True,
+                  threshold_pos: float = 0.05):
     """Cria WarpVecEnv (MuJoCo Warp, GPU batch) compatível com SB3.
 
     Substitui make_vec_envs() quando --useWarp=1 é passado.
@@ -36,6 +38,7 @@ def make_warp_env(num_train: int,
         torque_penalty_scale: penalidade por esforço articular (0=desabilitado)
         manipulability_reward_scale: bônus de manipulabilidade por step (0=desabilitado)
         manipulability_metric: 'yoshikawa' ou 'min_sv'
+        use_null_space_control: controle de redundância no braço
 
     Returns:
         train_envs: WarpVecEnv com num_train mundos
@@ -56,6 +59,8 @@ def make_warp_env(num_train: int,
         success_bonus=success_bonus,
         early_termination_on_success=early_termination_on_success,
         randomize_initial_joints=randomize_initial_joints,
+        use_null_space_control=use_null_space_control,
+        threshold_pos=threshold_pos,
     )
 
     # Ambiente de treinamento: num_train mundos

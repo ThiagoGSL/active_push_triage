@@ -159,6 +159,7 @@ def main():
                 "success_bonus":               config.successBonus,
                 "early_termination_on_success": bool(config.earlyTerminationOnSuccess),
                 "randomize_initial_joints":    bool(config.randomizeInitialJoints),
+                "use_null_space_control":      bool(getattr(config, 'useNullSpaceControl', 1)),
             })
     
         env_kwargs.update({"render_mode": "rgb_array",
@@ -187,6 +188,8 @@ def main():
                 success_bonus=config.successBonus,
                 early_termination_on_success=bool(config.earlyTerminationOnSuccess),
                 randomize_initial_joints=bool(config.randomizeInitialJoints),
+                use_null_space_control=bool(getattr(config, 'useNullSpaceControl', 1)),
+                threshold_pos=config.thresholdPos,
             )
             
             if getattr(config, 'numStackedObs', None) is not None:
