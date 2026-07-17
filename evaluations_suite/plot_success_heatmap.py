@@ -8,7 +8,12 @@ from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.vec_env import VecFrameStack
 
 import sys
-sys.path.append(r"c:\Projetos\TCC\active_push_triage")
+import os
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
+sys.path.append(PROJECT_ROOT)
+
 from ur3_push_rl_sb3.make_envs import make_warp_env
 
 def load_policy(eval_path, algorithm):
@@ -83,8 +88,8 @@ def extract_heatmap(model, eval_env, warp_wenv, x_range, y_range):
     return success_matrix
 
 if __name__ == "__main__":
-    base_data_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl"
-    data_cache_dir = r"c:\Projetos\TCC\active_push_triage\evaluations_suite\data"
+    base_data_path = os.path.join(PROJECT_ROOT, "pretrained_models")
+    data_cache_dir = os.path.join(SCRIPT_DIR, "data")
     os.makedirs(data_cache_dir, exist_ok=True)
     cache_file = os.path.join(data_cache_dir, "success_heatmap.npz")
     

@@ -7,7 +7,12 @@ from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.vec_env import VecFrameStack
 
 import sys
-sys.path.append(r"c:\Projetos\TCC\active_push_triage")
+import os
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
+sys.path.append(PROJECT_ROOT)
+
 from ur3_push_rl_sb3.make_envs import make_warp_env
 
 def load_policy(eval_path, algorithm):
@@ -34,7 +39,7 @@ def load_policy(eval_path, algorithm):
     
     warp_wenv = eval_env
     num_stacked = train_config.get("numStackedObs", 4)
-    if num_stacked > 1:
+    if num_stacked and num_stacked > 1:
         eval_env = VecFrameStack(eval_env, n_stack=num_stacked)
 
     model_path = os.path.join(eval_path, "evaluation", "best_model")
@@ -65,7 +70,7 @@ def extract_steps_to_success(model, eval_env, num_episodes=100):
     return np.array(steps_list)
 
 if __name__ == "__main__":
-    base_data_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl"
+    base_data_path = os.path.join(PROJECT_ROOT, "pretrained_models")
 
     print("Evaluating SAC Steps to Success (100 episodes)...")
     sac_path = os.path.join(base_data_path, "MujocoUR3PushEnv_sac_teste_fps_mesa_20260626_015332")

@@ -198,7 +198,7 @@ def main():
                 train_envs = VecFrameStack(train_envs, n_stack=config.numStackedObs)
                 eval_env = VecFrameStack(eval_env, n_stack=config.numStackedObs)
 
-            # --- VEC MONITOR (Adicionado) ---
+            # --- VEC MONITOR ---
             from stable_baselines3.common.vec_env import VecMonitor
             print(f"[WarpVecEnv] Aplicando VecMonitor")
             train_envs = VecMonitor(train_envs, os.path.join(log_path, "train_warp"))
@@ -206,7 +206,7 @@ def main():
                 eval_env = VecMonitor(eval_env, os.path.join(log_path, "eval_warp"))
 
             if getattr(config, 'useWarp', 0) and getattr(config, 'normalizeReward', True):
-                # VecNormalize: normaliza apenas o reward (obs ja sao bem-condicionadas)
+                # VecNormalize: normaliza apenas o reward 
                 # eval_env: norm_reward=False para que as metricas de avaliacao sejam legíveis
                 vecnorm_path = os.path.join(cp_path, 'vecnormalize.pkl') if continue_train not in ['', 'r'] else None
                 if vecnorm_path and os.path.exists(vecnorm_path):
@@ -235,7 +235,7 @@ def main():
     
     
         if continue_train in ["", "r"]: # train new model
-            # garante que o diretório de logs existe (WarpVecEnv não cria via Monitor)
+            # garante que o diretório de logs existe
             os.makedirs(log_path, exist_ok=True)
             # save config
             with open(os.path.join(log_path,"config.txt"),"w") as f:

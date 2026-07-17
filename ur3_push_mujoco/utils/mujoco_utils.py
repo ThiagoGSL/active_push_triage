@@ -1,4 +1,4 @@
-from typing import Dict, Tuple, Union
+﻿from typing import Dict, Tuple, Union
 from mujoco import MjData, MjModel
 import numpy as np
 import os, ur3_push_mujoco
@@ -235,9 +235,9 @@ class MuJoCoUR3PushController():
 
     def load_model_data(self, model):
         # remember robot joint names, ids, qposadr and dofadr
-        self.panda_joint_names, self.panda_joint_ids, self.panda_joint_qposadr, self.panda_joint_dofadr = get_model_robot_joints(model, self.robot_name)
+        self.robot_joint_names, self.robot_joint_ids, self.robot_joint_qposadr, self.robot_joint_dofadr = get_model_robot_joints(model, self.robot_name)
         # actuator names and ids
-        self.panda_actuator_names, self.panda_actuator_ids = get_model_actuators(model, self.robot_name)
+        self.robot_actuator_names, self.robot_actuator_ids = get_model_actuators(model, self.robot_name)
         # EE site 
         self.ee_site_id = model.site(self.ee_site_name).id
 
@@ -264,8 +264,8 @@ class MuJoCoUR3PushController():
         # get Jacobians and EE pose
         ee_rotmat = data.site_xmat[self.ee_site_id,:].reshape(3, 3)
         ee_pos = get_site_xpos(model, data, self.ee_site_name)
-        jacp = get_site_jacp(model, data, self.ee_site_id)[:, self.panda_joint_dofadr]
-        jacr = get_site_jacr(model, data, self.ee_site_id)[:, self.panda_joint_dofadr]
+        jacp = get_site_jacp(model, data, self.ee_site_id)[:, self.robot_joint_dofadr]
+        jacr = get_site_jacr(model, data, self.ee_site_id)[:, self.robot_joint_dofadr]
 
         # cone and position error
         task_size = 4 + int(action.shape[0] == 3)
@@ -300,7 +300,7 @@ class MuJoCoUR3PushController():
 
         # Null-space posture control to prevent drift
         if self.use_null_space_control:
-            q_current = data.qpos[self.panda_joint_qposadr]
+            q_current = data.qpos[self.robot_joint_qposadr]
             q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0]) # UR3 Ready Pose
             dq_null = 2.0 * (q_nominal - q_current) # Secondary task velocity (Kp_null = 2.0)
             
@@ -312,10 +312,10 @@ class MuJoCoUR3PushController():
             dq_d = dq_d + dq_d_null
 
         # set desired joint velocities and ensure joint position and velocity limits
-        data.ctrl[self.panda_actuator_ids] = self.ensure_joint_pos_velo_limits(data, dq_d)
+        data.ctrl[self.robot_actuator_ids] = self.ensure_joint_pos_velo_limits(data, dq_d)
     
     def ensure_joint_pos_velo_limits(self, data: MjData, dq: np.ndarray):
-        q = data.qpos[self.panda_joint_qposadr]
+        q = data.qpos[self.robot_joint_qposadr]
 
         if self.use_sim_config:
             dq = self.safety_dq_scale * np.clip(dq, a_min=np.maximum(self.dq_min, self.q_min - q), a_max=np.minimum(self.dq_max, self.q_max - q))
@@ -384,11 +384,11 @@ class MuJoCoUR3PushControllerBatched:
 
     def _load_model_ids(self, model: MjModel):
         """Carrega IDs de joints, actuators e site do modelo."""
-        _, _, self.panda_joint_qposadr, self.panda_joint_dofadr = \
+        _, _, self.robot_joint_qposadr, self.robot_joint_dofadr = \
             get_model_robot_joints(model, self.robot_name)
-        _, self.panda_actuator_ids = get_model_actuators(model, self.robot_name)
+        _, self.robot_actuator_ids = get_model_actuators(model, self.robot_name)
         self.ee_site_id = model.site(self.ee_site_name).id
-        self.n_arm_joints = len(self.panda_joint_dofadr)  # 6 para UR3
+        self.n_arm_joints = len(self.robot_joint_dofadr)  # 6 para UR3
         # Parametros de damping para pseudo-inversa (mesmos do controller_utils.pinv)
         self._pinv_damping  = 0.2    # use_sim_config=True (damped)
         self._pinv_theta    = 0.03   # use_sim_config=False (truncated)
@@ -440,8 +440,8 @@ class MuJoCoUR3PushControllerBatched:
         ee_z      = ee_rotmat[:, :, 2]                            # [M, 3]
 
         # --- 3. Jacobiano analitico via xanchor/xaxis [M, 6, 3] ---
-        arm_anchor = xanchor_batch[idx][:, self.panda_joint_dofadr, :]  # [M, 6, 3]
-        arm_axis   = xaxis_batch[idx][:,   self.panda_joint_dofadr, :]  # [M, 6, 3]
+        arm_anchor = xanchor_batch[idx][:, self.robot_joint_dofadr, :]  # [M, 6, 3]
+        arm_axis   = xaxis_batch[idx][:,   self.robot_joint_dofadr, :]  # [M, 6, 3]
 
         # Jacobiano translacional: axis x (ee_pos - anchor)  -> [M, 6, 3] -> [M, 3, 6]
         r    = ee_pos[:, None, :] - arm_anchor     # [M, 6, 3]
@@ -493,7 +493,7 @@ class MuJoCoUR3PushControllerBatched:
             # --- Null-space posture control ---
             if self.use_null_space_control:
                 q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0], dtype=np.float64)
-                q_current = qpos_batch[idx][:, self.panda_joint_qposadr] # [M, 6]
+                q_current = qpos_batch[idx][:, self.robot_joint_qposadr] # [M, 6]
                 dq_null = 2.0 * (q_nominal[None, :] - q_current) # [M, 6]
                 I = np.eye(6)
                 projector = I - np.einsum('mik,mkj->mij', jac_pinv, jac_conepos) # [M, 6, 6]
@@ -505,7 +505,7 @@ class MuJoCoUR3PushControllerBatched:
             return ctrl_batch
 
         # --- 7. Clip vetorizado de limites de junta ---
-        q_arm = qpos_batch[idx][:, self.panda_joint_qposadr]  # [M, 6]
+        q_arm = qpos_batch[idx][:, self.robot_joint_qposadr]  # [M, 6]
         if self.use_sim_config:
             dq_min_pw = np.maximum(self.dq_min[None, :], self.q_min[None, :] - q_arm)
             dq_max_pw = np.minimum(self.dq_max[None, :], self.q_max[None, :] - q_arm)
@@ -615,8 +615,8 @@ class MuJoCoUR3PushControllerBatched:
                                jacp_full, jacr_full, self.ee_site_id)
 
             # Seleciona apenas as colunas dos joints do braço (6 GDL)
-            jacp_arm = jacp_full[:, self.panda_joint_dofadr]  # [3, 6]
-            jacr_arm = jacr_full[:, self.panda_joint_dofadr]  # [3, 6]
+            jacp_arm = jacp_full[:, self.robot_joint_dofadr]  # [3, 6]
+            jacr_arm = jacr_full[:, self.robot_joint_dofadr]  # [3, 6]
 
             # --- Erro de tarefa: cone z + posição (4 DoF total) ---
             conepos_error = np.zeros(4)
@@ -643,7 +643,7 @@ class MuJoCoUR3PushControllerBatched:
             # --- Null-space posture control ---
             if self.use_null_space_control:
                 q_nominal = np.array([0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0], dtype=np.float64)
-                q_current = qpos_batch[i][self.panda_joint_qposadr]
+                q_current = qpos_batch[i][self.robot_joint_qposadr]
                 dq_null = 2.0 * (q_nominal - q_current)
                 I = np.eye(6)
                 null_space_projector = I - jac_pinv @ jac_conepos
@@ -651,7 +651,7 @@ class MuJoCoUR3PushControllerBatched:
                 dq_d = dq_d + dq_d_null
 
             # --- Clipping de limites de velocidade e posição ---
-            q_i = qpos_batch[i][self.panda_joint_qposadr]
+            q_i = qpos_batch[i][self.robot_joint_qposadr]
             dq_d = self._clip_joint_limits(dq_d, q_i)
 
             ctrl_batch[i] = dq_d

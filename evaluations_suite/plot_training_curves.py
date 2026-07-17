@@ -5,8 +5,10 @@ import os
 from matplotlib.ticker import FuncFormatter
 
 # CAMINHOS FINAIS DOS TREINAMENTOS
-ppo_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl\MujocoUR3PushEnv_ppo_teste_fps_mesa_20260625_223152\logs"
-sac_path = r"c:\Projetos\TCC\active_push_triage\ur3_push_data\rl\MujocoUR3PushEnv_sac_teste_fps_mesa_20260626_015332\logs"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
+ppo_path = os.path.join(PROJECT_ROOT, "pretrained_models", "MujocoUR3PushEnv_ppo_teste_fps_mesa_20260625_223152", "logs")
+sac_path = os.path.join(PROJECT_ROOT, "pretrained_models", "MujocoUR3PushEnv_sac_teste_fps_mesa_20260626_015332", "logs")
 
 def get_data(path, tag):
     if not os.path.exists(path): return np.array([]), np.array([])

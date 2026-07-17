@@ -1,4 +1,4 @@
-"""
+﻿"""
 ur3_push_simple_warp_env.py — Fase 4: Ambiente UR3 Push para MuJoCo Warp
 
 Implementa a lógica de N mundos em paralelo para treinamento com MJWarp:
@@ -317,7 +317,7 @@ class MuJoCoUR3PushSimpleWarpEnv:
         # 3. CPU→GPU: aplica ctrl (apenas joints do braço)
         # MJWarp usa float32 para ctrl
         ctrl_gpu = self._d_gpu.ctrl.numpy().copy()  # [N, nu] float32
-        ctrl_gpu[:, self.controller.panda_actuator_ids] = ctrl_batch.astype(np.float32)
+        ctrl_gpu[:, self.controller.robot_actuator_ids] = ctrl_batch.astype(np.float32)
         wp.copy(self._d_gpu.ctrl, wp.from_numpy(ctrl_gpu.astype(np.float32), dtype=wp.float32))
 
         # 4. GPU: substep loop via CUDA graph

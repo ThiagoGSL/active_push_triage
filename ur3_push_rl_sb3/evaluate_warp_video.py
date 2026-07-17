@@ -49,7 +49,7 @@ def main():
         torque_penalty_scale=train_config.get("torquePenaltyScale", 0.001),
         action_rate_penalty_scale=train_config.get("actionRatePenaltyScale", 0.05),
         success_bonus=train_config.get("successBonus", 0.0),
-        early_termination_on_success=0, # FORÇADO: Não terminar para podermos gravar o robô parado
+        early_termination_on_success=0, 
         randomize_initial_joints=bool(train_config.get("randomizeInitialJoints", 0)),
         manipulability_reward_scale=train_config.get("manipulabilityRewardScale", 0.01),
         manipulability_metric=train_config.get("manipulabilityMetric", "yoshikawa"),
@@ -57,8 +57,9 @@ def main():
     )
     
     warp_wenv = eval_env
-    if args.numStackedObs > 1:
-        eval_env = VecFrameStack(eval_env, n_stack=args.numStackedObs)
+    num_stacked = train_config.get("numStackedObs", 4)
+    if num_stacked and num_stacked > 1:
+        eval_env = VecFrameStack(eval_env, n_stack=num_stacked)
 
     model_path = os.path.join(args.evalPath, "evaluation", "best_model")
     if not os.path.exists(model_path + ".zip"):
@@ -97,8 +98,6 @@ def main():
             (np.array([0.375, 0.15]), np.array([0.375, -0.15])), # 6. Linha Reta Y (direita para esquerda)
             (np.array([0.30, -0.15]), np.array([0.45, -0.15])),  # 7. Linha Reta X (canto esquerdo)
             (np.array([0.30, 0.0]), np.array([0.45, 0.0])),      # 8. Linha Reta X (centro)
-            #(np.array([0.30, 0.15]), np.array([0.45, 0.15])),    # 9. Linha Reta X (canto direito)
-            #(np.array([0.32, 0.0]), np.array([0.45, 0.05])),     # 10. Empurrão Curto/Desalinhado
         ]
 
         class PositionSampler:
@@ -138,7 +137,7 @@ def main():
     while episodes < args.eNumEvalEpisodes:
         if args.dynamicTarget == "circle":
             t = steps_in_episode * 0.025  # velocidade angular (reduzida pela metade)
-            warp_wenv._wenv._target_xypos[0, 0] = 0.375 + 0.08 * np.cos(t) # raio reduzido para 8cm
+            warp_wenv._wenv._target_xypos[0, 0] = 0.375 + 0.08 * np.cos(t) 
             warp_wenv._wenv._target_xypos[0, 1] = 0.0 + 0.08 * np.sin(t)
         elif args.dynamicTarget == "rectangle":
             # Perímetro paramétrico (0 a 4)
