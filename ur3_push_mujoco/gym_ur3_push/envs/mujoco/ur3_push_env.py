@@ -96,7 +96,7 @@ class MuJoCoUR3PushEnv(MuJoCoUR3PushBaseEnv):
         if self.use_obs_history and self.num_stack_obs is not None:
             raise ValueError("use_obs_history = True and num_stack_obs != None. Please choose one observation history type.")
         self.reset_obs = False
-        self.max_episode_length = 50 # cannot access Gymnasium TimeLimitWrapper.max_episode_steps 
+        self.max_episode_length = 50 
         self.encode_ee_pos = encode_ee_pos
         self.threshold_latent_space = threshold_latent_space
         self.num_taxel = 1
