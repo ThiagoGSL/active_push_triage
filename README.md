@@ -94,3 +94,9 @@ Se o seu treinamento gerou uma política promissora, o fluxo de avaliação é d
    *(Ou execute `.\scripts\evaluate_models.ps1` caso queira renderizar os modelos clássicos do artigo).*
 
 5. **Colete os Resultados**: Os scripts dinamicamente acharão os caminhos e exportarão PDFs, PNGs e `.mp4` em altíssima qualidade diretamente nas pastas de `results` e `videos`!
+
+---
+
+## Agradecimentos (Acknowledgements)
+
+Este projeto foi construído e expandido a partir da infraestrutura base disponível no repositório [precise_pushing](https://github.com/ubi-coro/precise_pushing/tree/main). Gostaria de agradecer aos autores originais por suas contribuições ao código aberto e à comunidade de pesquisa.
